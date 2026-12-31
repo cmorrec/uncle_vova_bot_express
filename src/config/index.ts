@@ -23,6 +23,8 @@ export const config = {
   minMessageLength: Number(process.env.MIN_MESSAGE_LENGTH!),
   maxTokens: Number(process.env.MAX_TOKENS!),
   model: process.env.MODEL!,
+  // only for reasoning models, see chat-gpt.provider
+  reasoningEffort: process.env.REASONING_EFFORT,
   reactionProbability: Number(process.env.REACTION_PROBABILITY ?? 0),
 };
 

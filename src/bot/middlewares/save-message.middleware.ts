@@ -21,6 +21,9 @@ export async function saveMessageMiddleware(
 
     let chat = await chatRepo.getById(chatId);
     if (!chat || !chat.active) {
+      console.warn(
+        `Chat ${chatId} is ${chat ? "not active" : "not found"}, message skipped`
+      );
       return undefined;
     }
 

@@ -23,6 +23,8 @@ export interface IChat {
   wakeUp: boolean;
   active: boolean;
   chatType: ChatTypeEnum;
+  // participant tagged by the last wake-up, the next one goes after him
+  lastMentionedUserId?: string;
 }
 
 export enum MessageType {

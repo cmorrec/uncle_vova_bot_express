@@ -1,12 +1,12 @@
 {
   "compilerOptions": {
-    "incremental": true,                      
     "target": "es2017",                       
     "experimentalDecorators": true,           
     "emitDecoratorMetadata": true,            
-    "module": "commonjs",                     
+    "module": "commonjs",
+    "moduleResolution": "bundler",
+    "types": ["node"],
     "rootDir": "./src",                       
-    "baseUrl": "./",                          
     "resolveJsonModule": true,                
     "declaration": true,                      
     "sourceMap": true,                        
@@ -21,14 +21,15 @@
     "noFallthroughCasesInSwitch": true,       
     "skipLibCheck": true,                     
     "paths": {
-      "@config": ["src/config/index"],
-      "@repo/*": ["src/bot/services/repo/*"],
-      "@utils": ["src/bot/utils"],
-      "@middlewares": ["src/bot/middlewares"],
-      "@types": ["src/bot/types"],
-      "@service": ["src/bot/services/domain/service"],
-      "@chat-gpt": ["src/bot/services/chat-gpt/chat-gpt.service"],
-      "@i18n": ["src/bot/services/i18n/i18n"]
+      "src/*": ["./src/*"],
+      "@config": ["./src/config/index"],
+      "@repo/*": ["./src/bot/services/repo/*"],
+      "@utils": ["./src/bot/utils"],
+      "@middlewares": ["./src/bot/middlewares"],
+      "@types": ["./src/bot/types"],
+      "@service": ["./src/bot/services/domain/service"],
+      "@chat-gpt": ["./src/bot/services/chat-gpt/chat-gpt.service"],
+      "@i18n": ["./src/bot/services/i18n/i18n"]
     }
   },
   "include": ["src"],

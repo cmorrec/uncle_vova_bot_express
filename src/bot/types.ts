@@ -1,5 +1,5 @@
 import { Context, Telegraf } from "telegraf";
-import { Update } from "telegraf/typings/core/types/typegram";
+import { Update } from "telegraf/types";
 import { IChat, IMessage } from "@repo/index";
 
 export type TelegrafContext = Telegraf<Context<Update>>;

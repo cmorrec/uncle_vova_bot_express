@@ -7,20 +7,24 @@ import {
   availableTextTypes,
   DEFAULT_MINUS_MINUTES,
   EVERY_NTH_MESSAGE,
-  keyBy,
   MESSAGES_LIMIT,
   MIN_MESSAGE_LENGTH,
   takeRight,
   uniqBy,
   getDateTime,
+  getMentionQueue,
+  getMentionText,
+  handleError,
+  MENTION_PHRASES,
 } from "@utils";
-import { Message, UpdateDBInfo } from "@types";
+import { UpdateDBInfo } from "@types";
 import getChatGPT from "@chat-gpt";
-import { Telegraf } from "telegraf";
+import { Telegraf, Telegram } from "telegraf";
 import { saveReplyMessage } from "@middlewares";
 import { IChat, IMessage, IUser } from "@repo/index";
 import requestRepo from "@repo/request.repo";
 import { extractText } from "src/bot/utils/extract-text";
+import { randomInteger } from "src/bot/utils/random-integer";
 
 type ResultType = { answer: string; isFormal: boolean };
 
@@ -44,39 +48,110 @@ class AppService {
   // since we use lambda + api gateway
   async wakeUpChat() {
     console.log("[AppService][wakeUpChat]", new Date());
-    this.cleanRedundantInfo();
-    const initDate = DateTime.local().minus({ days: 3 }).toJSDate();
+    await this.cleanRedundantInfo().catch((e) =>
+      handleError(e, "cleanRedundantInfo")
+    );
     const chats = await chatRepo.getWakedUp();
+    const { telegram } = new Telegraf(config.botToken);
 
-    const messageDict: { [p: string]: Message } = (await Promise.all(
-      chats.map(async (c) => messageRepo.getLastMessage(c.chatId))
-    ).then((res) => keyBy(res, (m) => m?.chatId))) as any;
+    // Goes first since it doesn't depend on OpenAI and must always be sent
+    for (const chat of chats) {
+      try {
+        await this.mentionNextMember(telegram, chat);
+      } catch (e) {
+        handleError(e, `mention in chat ${chat.chatId}`);
+      }
+    }
 
-    const sleepingChats = chats.filter(
-      (c) =>
-        messageDict[c.chatId] &&
-        getDateTime(messageDict[c.chatId].date)! < getDateTime(initDate)!
+    for (const chat of await this.getSleepingChats(chats)) {
+      try {
+        await this.wakeUpSleepingChat(telegram, chat);
+      } catch (e) {
+        handleError(e, `wake up chat ${chat.chatId}`);
+      }
+    }
+  }
+
+  private async mentionNextMember(telegram: Telegram, chat: IChat) {
+    const botId = config.botToken.split(":")[0];
+    const users = (await userRepo.getByIds(chat.chatMemberIds ?? [])).filter(
+      (u) => !u.isBot && u.userId !== botId
     );
 
-    for (const chat of sleepingChats) {
-      const answer = await getChatGPT({
-        messages: [],
-        character: chat,
-        mode: "wakeup",
-      });
-
-      if (answer) {
-        const bot = new Telegraf(config.botToken);
-        const newMessage = await bot.telegram.sendMessage(
-          Number(chat.chatId),
-          answer
-        );
-        await saveReplyMessage({
-          needSave: true,
-          newMessage: newMessage as any,
-          isFormal: false,
-        });
+    for (const user of getMentionQueue(users, chat.lastMentionedUserId)) {
+      if (await this.hasLeftChat(telegram, chat, user)) {
+        continue;
       }
+
+      const phrase =
+        MENTION_PHRASES[randomInteger(0, MENTION_PHRASES.length - 1)];
+      // Isn't saved to the db on purpose: otherwise the chat would never be
+      // considered as sleeping and the "every nth message" counter would reset
+      await telegram.sendMessage(
+        Number(chat.chatId),
+        getMentionText(user, phrase),
+        { parse_mode: "HTML" }
+      );
+      await chatRepo.setLastMentionedUser(chat.chatId, user.userId);
+
+      return;
+    }
+
+    console.warn(`Nobody to mention in chat ${chat.chatId}`);
+  }
+
+  private async hasLeftChat(
+    telegram: Telegram,
+    chat: IChat,
+    user: IUser
+  ): Promise<boolean> {
+    try {
+      const { status } = await telegram.getChatMember(
+        Number(chat.chatId),
+        Number(user.userId)
+      );
+
+      return status === "left" || status === "kicked";
+    } catch (e) {
+      // can't check, so it's better to mention than to stay silent
+      handleError(e, `getChatMember in chat ${chat.chatId}`);
+
+      return false;
+    }
+  }
+
+  private async getSleepingChats(chats: IChat[]): Promise<IChat[]> {
+    const initDate = DateTime.local().minus({ days: 3 }).toJSDate();
+    const lastMessages = await Promise.all(
+      chats.map((c) => messageRepo.getLastMessage(c.chatId))
+    );
+
+    // Old messages are removed from the db, so no messages means that
+    // the chat has been silent for even longer
+    return chats.filter((_, i) => {
+      const lastMessage = lastMessages[i];
+
+      return !lastMessage || lastMessage.date < initDate;
+    });
+  }
+
+  private async wakeUpSleepingChat(telegram: Telegram, chat: IChat) {
+    const answer = await getChatGPT({
+      messages: [],
+      character: chat,
+      mode: "wakeup",
+    });
+
+    if (answer) {
+      const newMessage = await telegram.sendMessage(
+        Number(chat.chatId),
+        answer
+      );
+      await saveReplyMessage({
+        needSave: true,
+        newMessage: newMessage as any,
+        isFormal: false,
+      });
     }
   }
 
@@ -274,8 +349,10 @@ class AppService {
 
   public async cleanRedundantInfo() {
     const now = DateTime.now();
-    messageRepo.removeOldMessages(now.minus({ weeks: 2 }));
-    requestRepo.removeOldRequest(now.minus({ weeks: 5 }));
+    await Promise.all([
+      messageRepo.removeOldMessages(now.minus({ weeks: 2 })),
+      requestRepo.removeOldRequest(now.minus({ weeks: 5 })),
+    ]);
   }
 }
 
