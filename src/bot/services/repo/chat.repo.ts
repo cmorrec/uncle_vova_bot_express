@@ -24,6 +24,13 @@ class ChatRepo {
     return chatModel.find({ wakeUp: true, active: true }).lean();
   }
 
+  async setLastMentionedUser(chatId: string, userId: string) {
+    await chatModel.updateOne(
+      { chatId },
+      { $set: { lastMentionedUserId: userId } }
+    );
+  }
+
   async upsertChatMembers(
     chat: IChat,
     userIds: (string | number | undefined)[]

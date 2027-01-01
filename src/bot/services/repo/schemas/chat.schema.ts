@@ -14,6 +14,7 @@ const ChatSchema = new Schema<IChat>({
   chatType: { type: String, required: true, enum: Object.values(ChatTypeEnum) },
   wakeUp: { type: Boolean, required: true },
   active: { type: Boolean, required: true },
+  lastMentionedUserId: { type: String, required: false },
 });
 
 const ChatModel = model<IChat>("Chat", ChatSchema);

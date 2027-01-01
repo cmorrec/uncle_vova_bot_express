@@ -6,3 +6,4 @@ export * from "./handle-error";
 export * from "./uniq-by";
 export * from "./key-by";
 export * from "./take-right";
+export * from "./mention";

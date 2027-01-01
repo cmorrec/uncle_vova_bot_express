@@ -34,7 +34,7 @@ jobs:
     #   MIN_MESSAGE_LENGTH: 20
     #   TEMPERATURE: 0.7
     #   MAX_TOKENS: 1000
-    #   MODEL: gpt-4o
+    #   MODEL: gpt-6-luna
 
     steps:
       - name: Checkout
@@ -43,10 +43,13 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Install deps
         run: npm ci
+
+      - name: Test
+        run: npm test
 
       - name: Build
         run: npm run build
@@ -87,5 +90,5 @@ jobs:
       #         "MIN_MESSAGE_LENGTH": "20",
       #         "TEMPERATURE": "0.7",
       #         "MAX_TOKENS": "1000",
-      #         "MODEL": "gpt-4o"
+      #         "MODEL": "gpt-6-luna"
       #       }}'

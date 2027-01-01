@@ -4,35 +4,39 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "start:dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/local.ts",
-    "build": "node esbuild.config.js",
+    "start:dev": "tsx watch src/local.ts",
+    "build": "npm run typecheck && node esbuild.config.js",
     "start": "node index.js",
-    "test": "ts-node --transpile-only -r tsconfig-paths/register test/wakeup-test.spec.ts"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test test/*.test.ts",
+    "test:prompts": "tsx test/wakeup-test.spec.ts"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@vendia/serverless-express": "^4.12.6",
-    "dotenv": "^17.0.0",
-    "express": "^5.1.0",
-    "gpt-3-encoder": "^1.1.4",
-    "i18next": "^25.3.0",
-    "luxon": "^3.6.1",
-    "mongoose": "^8.16.1",
-    "openai": "^5.8.2",
-    "telegraf": "^4.16.3",
-    "tsconfig-paths": "^4.2.0"
+    "@codegenie/serverless-express": "^4.17.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "i18next": "^27.2.17",
+    "luxon": "^3.7.2",
+    "mongoose": "^9.14.2",
+    "openai": "^7.83.0",
+    "telegraf": "^4.16.3"
   },
   "devDependencies": {
-    "@esbuild-plugins/tsconfig-paths": "^0.1.2",
-    "@types/express": "^5.0.3",
-    "@types/i18next": "^13.0.0",
-    "@types/luxon": "^3.6.2",
-    "@types/mongoose": "^5.11.97",
-    "@types/node": "^24.0.7",
-    "esbuild": "^0.25.5",
-    "ts-node": "^10.9.2",
-    "ts-node-dev": "^2.0.0",
-    "typescript": "^5.8.3"
+    "@types/express": "^5.0.6",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "node-fetch": {
+      "whatwg-url": "^14.2.0"
+    }
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

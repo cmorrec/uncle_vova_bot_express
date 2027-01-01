@@ -5,6 +5,11 @@
 3) загружаем в lambda
 4) запускаем тест
 
+Бот молчит, но ставит реакции
+  - значит падают запросы в OpenAI, ищем в логах "OpenAI request failed"
+  - insufficient_quota - пополнить баланс https://platform.openai.com/settings/organization/billing/
+  - model_not_found - модель отключили, поменять env MODEL https://developers.openai.com/api/docs/deprecations
+
 Добавление в новый чат
   - написать /start
   - скопировать json поля
@@ -28,7 +33,7 @@ How to deploy a bot
 - настроить lambda и api-gateway
   - встраиваем lambda в приложение, надо убедиться что бд будет поднята и контроллеры зарегистрированы до того как приложение запустится
     - Также на этом шаге можно настроить чтобы lambda могла запускать события из eventBridge нужные
-  - создаем lambda функцию, ставим ей таймаут секунд 15
+  - создаем lambda функцию (runtime nodejs24.x, минимум nodejs22.x), ставим ей таймаут секунд 15
   - создаем api-gateway
   - добавляем domain в .env
   - настраиваем proxy из API Gateway в lambda на wakeup и webhook

@@ -1,9 +1,7 @@
 import OpenAITypes, { OpenAI, ClientOptions } from "openai";
-// import { encode } from "gpt-3-encoder";
 
 import { ChatGPTResponseToSave } from "@repo/index";
 import { config } from "@config";
-import { handleError } from "@utils";
 
 export type ChatCompletionRequestMessage = Pick<
   OpenAITypes.Chat.Completions.ChatCompletionMessage,
@@ -31,45 +29,41 @@ export async function getChat(
   return requestLLM(requestChat);
 }
 
-async function requestLLM(requestChat: ChatCompletionRequestMessage[]) {
-  try {
-    const response = await openai.chat.completions.create({
-      model: MODEL,
-      messages: requestChat.map((e) => ({
-        role: e.role,
-        content: e.content,
-      })),
-      temperature: TEMPERATURE,
-      max_tokens: MAX_TOKENS,
-    });
+async function requestLLM(
+  requestChat: ChatCompletionRequestMessage[]
+): Promise<ChatGPTResponseToSave> {
+  // Errors are not caught here: the caller logs them and saves to the db
+  const response = await openai.chat.completions.create({
+    model: MODEL,
+    messages: requestChat.map((e) => ({
+      role: e.role,
+      content: e.content,
+    })),
+    max_completion_tokens: MAX_TOKENS,
+    ...getSamplingParams(),
+  });
 
-    return {
-      text: response.choices[0].message.content ?? undefined,
-      model: response.model,
-      usage: response.usage,
-    };
-  } catch (error) {
-    handleError(error);
-  }
-
-  return undefined;
+  return {
+    text: response.choices[0].message.content ?? undefined,
+    model: response.model,
+    usage: response.usage,
+  };
 }
 
-// function getMaxTokens(
-//   input: { prompt: string } | { messages: ChatCompletionRequestMessage[] }
-// ): number {
-//   const max = MAX_TOKENS;
-//   if ("prompt" in input) {
-//     const encodedCompletion = encode(input.prompt);
+// gpt-4* models don't know about `reasoning_effort`, while newer ones accept
+// `temperature` only when reasoning is turned off
+function getSamplingParams(): Pick<
+  OpenAITypes.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
+  "temperature" | "reasoning_effort"
+> {
+  if (MODEL.startsWith("gpt-4")) {
+    return { temperature: TEMPERATURE };
+  }
 
-//     return max - encodedCompletion.length;
-//   } else if ("messages" in input) {
-//     const encodedChatTokenNumber = input.messages
-//       .map((e) => encode(e.content ?? "").length)
-//       .reduce((acc, cur) => acc + cur);
+  const effort = (config.reasoningEffort ||
+    "none") as OpenAITypes.ReasoningEffort;
 
-//     return max - encodedChatTokenNumber;
-//   } else {
-//     return 0;
-//   }
-// }
+  return effort === "none"
+    ? { reasoning_effort: effort, temperature: TEMPERATURE }
+    : { reasoning_effort: effort };
+}

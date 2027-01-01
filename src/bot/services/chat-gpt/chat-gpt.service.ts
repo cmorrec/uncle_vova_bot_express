@@ -1,5 +1,10 @@
 import { config } from "@config";
-import { MESSAGES_LIMIT, handleError, availableTextTypes } from "../../utils";
+import {
+  MESSAGES_LIMIT,
+  handleError,
+  describeError,
+  availableTextTypes,
+} from "../../utils";
 import messageRepo from "@repo/message.repo";
 import requestRepo from "@repo/request.repo";
 import { IMessage, IUser, IChat, ChatGPTRequestType } from "@repo/index";
@@ -80,13 +85,13 @@ async function getResponseFromChatGPT(input: {
 
     return response?.text;
   } catch (e) {
-    handleError(e);
+    handleError(e, "OpenAI request failed, bot stays silent");
 
     await requestRepo.create({
       chatRequest: input.messages,
       date: now,
       type: input.type,
-      error: e,
+      error: describeError(e),
     });
   }
 

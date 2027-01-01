@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { IMessage } from "./schemas/interfaces";
+import { IMessage, MessageType } from "./schemas/interfaces";
 import messageModel from "./schemas/message.schema";
 
 class MessageRepo {
@@ -36,7 +36,7 @@ class MessageRepo {
   }: {
     chatId: string;
     date?: Date;
-    types: string[];
+    types: MessageType[];
     limit: number;
     userId?: string;
   }) {
